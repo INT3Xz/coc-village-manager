@@ -1,338 +1,138 @@
-
 package com.villagemanager.coc
 
-import android.graphics.Color
+import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
+import android.graphics.Color
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.*
+import android.text.InputType
 
-class MainActivity : AppCompatActivity() {
-
-    private val backgroundColor = Color.rgb(16, 21, 29)
-    private val surfaceColor = Color.rgb(27, 36, 48)
-    private val raisedSurfaceColor = Color.rgb(39, 51, 66)
-    private val goldColor = Color.rgb(230, 184, 92)
-    private val primaryTextColor = Color.rgb(243, 245, 247)
-    private val mutedTextColor = Color.rgb(170, 181, 194)
-    private val greenColor = Color.rgb(105, 201, 149)
-
+class MainActivity : Activity() {
+    private val prefs by lazy { getSharedPreferences("coc_manager", MODE_PRIVATE) }
+    private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
-    private lateinit var homeButton: Button
-    private lateinit var builderButton: Button
-
-    private enum class Village { HOME, BUILDER }
-    private var selectedVillage = Village.HOME
+    private var village = "Home Village"
+    private val bg = Color.rgb(18, 22, 29)
+    private val panel = Color.rgb(32, 39, 49)
+    private val accent = Color.rgb(93, 180, 255)
+    private val white = Color.WHITE
+    private val muted = Color.rgb(180, 190, 205)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = backgroundColor
-        window.navigationBarColor = backgroundColor
-        showDashboard()
+        showHome()
     }
 
-    private fun showDashboard() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(backgroundColor)
-        }
-
-        val scroll = ScrollView(this)
-        content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-        }
-
-        scroll.addView(content)
-        root.addView(
-            scroll,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-        )
-
-        val footer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            setBackgroundColor(surfaceColor)
-        }
-
-        homeButton = makeNavButton("Home Village") {
-            selectVillage(Village.HOME)
-        }
-        builderButton = makeNavButton("Builder Base") {
-            selectVillage(Village.BUILDER)
-        }
-
-        footer.addView(homeButton, weightedParams())
-        footer.addView(builderButton, weightedParams())
-        root.addView(footer)
-
+    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+    private fun base(): LinearLayout {
+        val l = LinearLayout(this); l.orientation = LinearLayout.VERTICAL; l.setPadding(dp(16),dp(16),dp(16),dp(16)); l.setBackgroundColor(bg); return l
+    }
+    private fun text(s: String, size: Float=16f, color: Int=white): TextView {
+        val t=TextView(this); t.text=s; t.textSize=size; t.setTextColor(color); t.setPadding(0,dp(6),0,dp(6)); return t
+    }
+    private fun button(s: String, action: ()->Unit): Button {
+        val b=Button(this); b.text=s; b.setTextColor(white); b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(panel)); b.setOnClickListener{action()}; return b
+    }
+    private fun card(title: String): LinearLayout {
+        val c=LinearLayout(this); c.orientation=LinearLayout.VERTICAL; c.setPadding(dp(12),dp(10),dp(12),dp(10)); c.setBackgroundColor(panel)
+        c.addView(text(title,18f,accent)); return c
+    }
+    private fun edit(hint:String, type:Int=InputType.TYPE_CLASS_TEXT): EditText {
+        val e=EditText(this); e.hint=hint; e.setHintTextColor(muted); e.setTextColor(white); e.inputType=type; return e
+    }
+    private fun saved(key:String, default:String="")=prefs.getString("$village:$key",default) ?: default
+    private fun save(key:String,value:String){prefs.edit().putString("$village:$key",value).apply()}
+    private fun records(key:String)=prefs.getString("$village:$key","") ?: ""
+    private fun append(key:String,line:String){save(key,(records(key).takeIf{it.isNotBlank()}?.plus("\n") ?: "")+line)}
+    private fun screen(title:String) {
+        root=base()
+        root.addView(text("⚔ COC VILLAGE MANAGER",20f,accent))
+        root.addView(text("$village  •  $title",14f,muted))
+        val nav=LinearLayout(this); nav.orientation=LinearLayout.HORIZONTAL
+        nav.addView(button("Home"){showHome()},LinearLayout.LayoutParams(0,-2,1f))
+        nav.addView(button("Switch"){switchVillage()},LinearLayout.LayoutParams(0,-2,1f))
+        root.addView(nav)
+        val sc=ScrollView(this); content=LinearLayout(this); content.orientation=LinearLayout.VERTICAL; content.setPadding(0,dp(8),0,dp(20)); sc.addView(content); root.addView(sc,LinearLayout.LayoutParams(-1,0,1f))
         setContentView(root)
-        renderVillage()
     }
-
-    private fun renderVillage() {
-        content.removeAllViews()
-
-        addText("VILLAGE MANAGER", 13f, goldColor, true, top = 10)
-        addText("Village Dashboard", 27f, primaryTextColor, true, top = 8)
-        addText(
-            "أداة لتحليل القرية وتنظيم خطط التطوير",
-            14f,
-            mutedTextColor,
-            false,
-            top = 6,
-            bottom = 18
-        )
-
-        val villageTitle = if (selectedVillage == Village.HOME) {
-            "Home Village"
-        } else {
-            "Builder Base"
-        }
-
-        val villageDescription = if (selectedVillage == Village.HOME) {
-            "القرية الرئيسية"
-        } else {
-            "قرية البنّاء الليلية"
-        }
-
-        addCard {
-            addCardText(villageTitle, 21f, primaryTextColor, true)
-            addCardText(villageDescription, 14f, mutedTextColor, false, top = 4)
-            addCardText(
-                "الحالة: جاهز لإضافة محلل الشاشة",
-                13f,
-                greenColor,
-                true,
-                top = 14
-            )
-        }
-
-        addSectionTitle("Screen Analyzer")
-        addCard {
-            addCardText("تحليل الشاشة", 17f, primaryTextColor, true)
-            addCardText(
-                "المرحلة الأولى تعرض هيكل التطبيق فقط. " +
-                    "التقاط الشاشة والتعرّف على المباني سيُضافان لاحقًا.",
-                14f,
-                mutedTextColor,
-                false,
-                top = 8
-            )
-
-            val analyzeButton = makeActionButton("بدء التحليل") {
-                Toast.makeText(
-                    this@MainActivity,
-                    "ميزة تحليل الشاشة ستُضاف لاحقًا.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-
-            addView(analyzeButton, matchWrapParams(top = 14))
-        }
-
-        addSectionTitle("Village Overview")
-        addCard {
-            addInfoRow("الموارد", "بانتظار التحليل")
-            addDivider()
-            addInfoRow("المباني", "لم يتم التعرف عليها بعد")
-            addDivider()
-            addInfoRow("البنّاؤون", "بانتظار إدخال البيانات")
-        }
-
-        addSectionTitle("Upgrade Planner")
-        addCard {
-            addCardText("اقتراح التطوير التالي", 17f, primaryTextColor, true)
-            addCardText(
-                "ستظهر توصيات التطوير بعد تحليل بيانات القرية. " +
-                    "لن ينفذ التطبيق أي ضغطات أو ترقيات داخل اللعبة.",
-                14f,
-                mutedTextColor,
-                false,
-                top = 8
-            )
-        }
-
-        updateNavigationButtons()
+    private fun switchVillage(){
+        village=if(village=="Home Village") "Builder Base" else "Home Village"
+        showHome()
     }
-
-    private fun selectVillage(village: Village) {
-        selectedVillage = village
-        renderVillage()
+    private fun showHome(){
+        screen("Dashboard")
+        content.addView(text("Your village overview",22f))
+        val stats=card("Resources")
+        stats.addView(text("Gold: ${saved("gold","—")}   |   Elixir: ${saved("elixir","—")}"))
+        stats.addView(text("Dark Elixir: ${saved("dark","—")}   |   Gems: ${saved("gems","—")}"))
+        stats.addView(button("Update Resources"){resourceDialog()})
+        content.addView(stats)
+        val progress=card("Village Progress")
+        progress.addView(text("Buildings tracked: ${records("buildings").lines().count{it.isNotBlank()}}"))
+        progress.addView(text("Upgrade tasks: ${records("upgrades").lines().count{it.isNotBlank()}}"))
+        progress.addView(text("Attack entries: ${records("attacks").lines().count{it.isNotBlank()}}"))
+        content.addView(progress)
+        listOf(
+            "Buildings & Levels" to ::buildings,
+            "Upgrade Planner" to ::planner,
+            "Attack Log" to ::attacks,
+            "Base Notes" to ::notes,
+            "Screen Analyzer" to ::analyzer
+        ).forEach{ (label,fn)-> content.addView(button(label){fn()}) }
     }
-
-    private fun updateNavigationButtons() {
-        styleNavButton(homeButton, selectedVillage == Village.HOME)
-        styleNavButton(builderButton, selectedVillage == Village.BUILDER)
+    private fun resourceDialog(){
+        val fields=listOf("Gold","Elixir","Dark Elixir","Gems")
+        val keys=listOf("gold","elixir","dark","gems")
+        val box=LinearLayout(this); box.orientation=LinearLayout.VERTICAL; box.setPadding(dp(12),0,dp(12),0)
+        val es=keys.mapIndexed{i,k->edit(fields[i],InputType.TYPE_CLASS_NUMBER).also{it.setText(saved(k));box.addView(it)}}
+        AlertDialog.Builder(this).setTitle("Update resources").setView(box).setPositiveButton("Save"){_,_->keys.forEachIndexed{i,k->save(k,es[i].text.toString())};showHome()}.setNegativeButton("Cancel",null).show()
     }
-
-    private fun addSectionTitle(title: String) {
-        addText(title, 18f, goldColor, true, top = 20, bottom = 9)
+    private fun buildings(){
+        screen("Buildings")
+        content.addView(text("Buildings and levels",22f))
+        content.addView(button("Add building"){entryDialog("Building name","Level / details","buildings")})
+        records("buildings").lines().filter{it.isNotBlank()}.forEach{content.addView(text("• $it"))}
+        content.addView(button("Back"){showHome()})
     }
-
-    private fun addCard(block: LinearLayout.() -> Unit) {
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            setBackgroundColor(surfaceColor)
-            block()
+    private fun planner(){
+        screen("Upgrade Planner")
+        content.addView(text("Upgrade checklist",22f))
+        content.addView(button("Add upgrade task"){entryDialog("Upgrade / target","Cost, duration, priority or notes","upgrades")})
+        records("upgrades").lines().filter{it.isNotBlank()}.forEach{line->
+            val row=LinearLayout(this);row.orientation=LinearLayout.HORIZONTAL
+            row.addView(text(line,15f),LinearLayout.LayoutParams(0,-2,1f))
+            row.addView(button("Done"){save("upgrades",records("upgrades").lines().filter{it!=line}.joinToString("\n"));planner()})
+            content.addView(row)
         }
-
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-
-        params.bottomMargin = dp(4)
-        content.addView(card, params)
+        content.addView(button("Back"){showHome()})
     }
-
-    private fun LinearLayout.addCardText(
-        value: String,
-        size: Float,
-        color: Int,
-        bold: Boolean,
-        top: Int = 0
-    ) {
-        val text = TextView(this@MainActivity).apply {
-            text = value
-            textSize = size
-            setTextColor(color)
-            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        }
-
-        addView(text, matchWrapParams(top = top))
+    private fun attacks(){
+        screen("Attack Log")
+        content.addView(text("Record attack results",22f))
+        content.addView(button("Add attack"){entryDialog("Result (win/loss)","Stars, loot, notes","attacks")})
+        records("attacks").lines().filter{it.isNotBlank()}.forEach{content.addView(text("• $it"))}
+        content.addView(button("Back"){showHome()})
     }
-
-    private fun addText(
-        value: String,
-        size: Float,
-        color: Int,
-        bold: Boolean,
-        top: Int = 0,
-        bottom: Int = 0
-    ) {
-        val text = TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(color)
-            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.START
-        }
-
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-
-        params.topMargin = dp(top)
-        params.bottomMargin = dp(bottom)
-        content.addView(text, params)
+    private fun notes(){
+        screen("Base Notes")
+        content.addView(text("Saved notes",22f))
+        val e=edit("Write base design notes…");e.minLines=5;e.setText(saved("basenotes"))
+        content.addView(e);content.addView(button("Save notes"){save("basenotes",e.text.toString());Toast.makeText(this,"Saved",Toast.LENGTH_SHORT).show()})
+        content.addView(button("Back"){showHome()})
     }
-
-    private fun LinearLayout.addInfoRow(label: String, value: String) {
-        val row = LinearLayout(this@MainActivity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        val labelView = TextView(this@MainActivity).apply {
-            text = label
-            textSize = 14f
-            setTextColor(primaryTextColor)
-        }
-
-        val valueView = TextView(this@MainActivity).apply {
-            text = value
-            textSize = 13f
-            setTextColor(mutedTextColor)
-            gravity = Gravity.END
-        }
-
-        row.addView(labelView, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(valueView)
-        addView(row, matchWrapParams(vertical = 7))
+    private fun analyzer(){
+        screen("Screen Analyzer")
+        content.addView(text("Manual analysis workspace",22f))
+        content.addView(text("Add observations from a screenshot or village inspection. This tool does not read or control the game automatically.",14f,muted))
+        content.addView(button("Add observation"){entryDialog("Observation","Building, layout, weakness, suggestion","analysis")})
+        records("analysis").lines().filter{it.isNotBlank()}.forEach{content.addView(text("• $it"))}
+        content.addView(button("Back"){showHome()})
     }
-
-    private fun LinearLayout.addDivider() {
-        val divider = View(this@MainActivity).apply {
-            setBackgroundColor(raisedSurfaceColor)
-        }
-
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(1)
-        )
-
-        params.topMargin = dp(3)
-        params.bottomMargin = dp(3)
-        addView(divider, params)
+    private fun entryDialog(title:String,hint:String,key:String){
+        val box=LinearLayout(this);box.orientation=LinearLayout.VERTICAL;box.setPadding(dp(12),0,dp(12),0)
+        val a=edit(title);val b=edit(hint);box.addView(a);box.addView(b)
+        AlertDialog.Builder(this).setTitle(title).setView(box).setPositiveButton("Add"){_,_->if(a.text.isNotBlank()){append(key,a.text.toString()+" — "+b.text.toString());when(key){"buildings"->buildings();"upgrades"->planner();"attacks"->attacks();"analysis"->analyzer()}}}.setNegativeButton("Cancel",null).show()
     }
-
-    private fun makeNavButton(
-        label: String,
-        action: () -> Unit
-    ): Button {
-        return Button(this).apply {
-            text = label
-            isAllCaps = false
-            textSize = 12f
-            setOnClickListener { action() }
-        }
-    }
-
-    private fun styleNavButton(button: Button, selected: Boolean) {
-        button.setTextColor(if (selected) goldColor else mutedTextColor)
-        button.setBackgroundColor(if (selected) raisedSurfaceColor else surfaceColor)
-    }
-
-    private fun makeActionButton(
-        label: String,
-        action: () -> Unit
-    ): Button {
-        return Button(this).apply {
-            text = label
-            isAllCaps = false
-            textSize = 14f
-            setTextColor(Color.BLACK)
-            setBackgroundColor(goldColor)
-            setOnClickListener { action() }
-        }
-    }
-
-    private fun weightedParams(): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(0, dp(52), 1f).apply {
-            marginStart = dp(4)
-            marginEnd = dp(4)
-        }
-    }
-
-    private fun matchWrapParams(
-        top: Int = 0,
-        vertical: Int = 0
-    ): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            topMargin = dp(top)
-            if (vertical > 0) {
-                topMargin = dp(vertical)
-                bottomMargin = dp(vertical)
-            }
-        }
-    }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
 }
