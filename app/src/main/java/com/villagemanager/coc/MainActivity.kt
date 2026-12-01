@@ -1,3 +1,4 @@
+
 package com.villagemanager.coc
 
 import android.graphics.Color
@@ -10,7 +11,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.setPadding
 
 class MainActivity : AppCompatActivity() {
 
@@ -45,7 +45,7 @@ class MainActivity : AppCompatActivity() {
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20))
+            setPadding(dp(20), dp(20), dp(20), dp(20))
         }
 
         scroll.addView(content)
@@ -61,12 +61,16 @@ class MainActivity : AppCompatActivity() {
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(12))
+            setPadding(dp(12), dp(12), dp(12), dp(12))
             setBackgroundColor(surfaceColor)
         }
 
-        homeButton = makeNavButton("Home Village") { selectVillage(Village.HOME) }
-        builderButton = makeNavButton("Builder Base") { selectVillage(Village.BUILDER) }
+        homeButton = makeNavButton("Home Village") {
+            selectVillage(Village.HOME)
+        }
+        builderButton = makeNavButton("Builder Base") {
+            selectVillage(Village.BUILDER)
+        }
 
         footer.addView(homeButton, weightedParams())
         footer.addView(builderButton, weightedParams())
@@ -95,6 +99,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             "Builder Base"
         }
+
         val villageDescription = if (selectedVillage == Village.HOME) {
             "القرية الرئيسية"
         } else {
@@ -117,19 +122,22 @@ class MainActivity : AppCompatActivity() {
         addCard {
             addCardText("تحليل الشاشة", 17f, primaryTextColor, true)
             addCardText(
-                "المرحلة الأولى تعرض هيكل التطبيق فقط. التقاط الشاشة والتعرّف على المباني سيُضافان في المراحل التالية.",
+                "المرحلة الأولى تعرض هيكل التطبيق فقط. " +
+                    "التقاط الشاشة والتعرّف على المباني سيُضافان لاحقًا.",
                 14f,
                 mutedTextColor,
                 false,
                 top = 8
             )
+
             val analyzeButton = makeActionButton("بدء التحليل") {
                 Toast.makeText(
-                    this,
-                    "ميزة تحليل الشاشة ستُضاف في المرحلة الثانية.",
+                    this@MainActivity,
+                    "ميزة تحليل الشاشة ستُضاف لاحقًا.",
                     Toast.LENGTH_LONG
                 ).show()
             }
+
             addView(analyzeButton, matchWrapParams(top = 14))
         }
 
@@ -146,7 +154,8 @@ class MainActivity : AppCompatActivity() {
         addCard {
             addCardText("اقتراح التطوير التالي", 17f, primaryTextColor, true)
             addCardText(
-                "ستظهر توصيات التطوير بعد تحليل بيانات القرية. لن ينفذ التطبيق أي ضغطات أو ترقيات داخل اللعبة.",
+                "ستظهر توصيات التطوير بعد تحليل بيانات القرية. " +
+                    "لن ينفذ التطبيق أي ضغطات أو ترقيات داخل اللعبة.",
                 14f,
                 mutedTextColor,
                 false,
@@ -174,14 +183,16 @@ class MainActivity : AppCompatActivity() {
     private fun addCard(block: LinearLayout.() -> Unit) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
             setBackgroundColor(surfaceColor)
             block()
         }
+
         val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
+
         params.bottomMargin = dp(4)
         content.addView(card, params)
     }
@@ -194,11 +205,12 @@ class MainActivity : AppCompatActivity() {
         top: Int = 0
     ) {
         val text = TextView(this@MainActivity).apply {
-            this.text = value
+            text = value
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
         }
+
         addView(text, matchWrapParams(top = top))
     }
 
@@ -217,10 +229,12 @@ class MainActivity : AppCompatActivity() {
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.START
         }
+
         val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
+
         params.topMargin = dp(top)
         params.bottomMargin = dp(bottom)
         content.addView(text, params)
@@ -231,17 +245,20 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+
         val labelView = TextView(this@MainActivity).apply {
             text = label
             textSize = 14f
             setTextColor(primaryTextColor)
         }
+
         val valueView = TextView(this@MainActivity).apply {
             text = value
             textSize = 13f
             setTextColor(mutedTextColor)
             gravity = Gravity.END
         }
+
         row.addView(labelView, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(valueView)
         addView(row, matchWrapParams(vertical = 7))
@@ -251,16 +268,21 @@ class MainActivity : AppCompatActivity() {
         val divider = View(this@MainActivity).apply {
             setBackgroundColor(raisedSurfaceColor)
         }
+
         val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             dp(1)
         )
+
         params.topMargin = dp(3)
         params.bottomMargin = dp(3)
         addView(divider, params)
     }
 
-    private fun makeNavButton(label: String, action: () -> Unit): Button {
+    private fun makeNavButton(
+        label: String,
+        action: () -> Unit
+    ): Button {
         return Button(this).apply {
             text = label
             isAllCaps = false
@@ -274,7 +296,10 @@ class MainActivity : AppCompatActivity() {
         button.setBackgroundColor(if (selected) raisedSurfaceColor else surfaceColor)
     }
 
-    private fun makeActionButton(label: String, action: () -> Unit): Button {
+    private fun makeActionButton(
+        label: String,
+        action: () -> Unit
+    ): Button {
         return Button(this).apply {
             text = label
             isAllCaps = false
