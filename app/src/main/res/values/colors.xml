@@ -1,0 +1,9 @@
+<resources>
+    <color name="vm_background">#10151D</color>
+    <color name="vm_surface">#1B2430</color>
+    <color name="vm_surface_light">#273342</color>
+    <color name="vm_gold">#E6B85C</color>
+    <color name="vm_text">#F3F5F7</color>
+    <color name="vm_muted">#AAB5C2</color>
+    <color name="vm_green">#69C995</color>
+</resources>

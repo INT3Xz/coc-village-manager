@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.VillageManager" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/vm_gold</item>
+        <item name="colorPrimaryVariant">@color/vm_gold</item>
+        <item name="colorSecondary">@color/vm_green</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/vm_background</item>
+        <item name="android:navigationBarColor">@color/vm_background</item>
+        <item name="android:windowBackground">@color/vm_background</item>
+    </style>
+</resources>
